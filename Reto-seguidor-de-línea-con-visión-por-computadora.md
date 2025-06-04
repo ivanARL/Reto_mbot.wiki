@@ -33,13 +33,13 @@ Para nuestro reto, desarrollamos un sistema de seguidor de línea utilizando vis
 
 * Garantiza movilidad del sistema.
 
-**Python **
+`Python `
 
 * Lenguaje principal de programación.
 
 * Utilizado para todo el sistema: visión, lógica de control y comandos al robot.
 
-**OpenCV**
+`OpenCV`
 
 * Captura de video.
 
@@ -49,7 +49,7 @@ Para nuestro reto, desarrollamos un sistema de seguidor de línea utilizando vis
 
 * Cálculo del ángulo promedio y determinación de la dirección.
 
-**Algoritmo de control angular personalizado**
+`Algoritmo de control angular personalizado`
 
 * Corrección de ángulos negativos.
 
@@ -61,11 +61,11 @@ Para nuestro reto, desarrollamos un sistema de seguidor de línea utilizando vis
 
 * 90°: giro a la izquierda.
 
-**Raspberry Pi OS**
+`Raspberry Pi OS`
 
 * Sistema operativo base para ejecutar Python y manejar la cámara.
 
-**VNC Viewer**
+`VNC Viewer`
 
 * Acceso remoto a la Raspberry Pi mediante IP.
 
