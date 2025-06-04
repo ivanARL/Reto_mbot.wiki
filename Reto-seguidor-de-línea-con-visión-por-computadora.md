@@ -3,6 +3,14 @@ Para nuestro reto, desarrollamos un sistema de seguidor de línea utilizando vis
 
 ## Herramientas utilizadas:
 
+* Raspberry Pi
+
+Pantalla OLED de 126x64 píxeles
+
+Webcam USB (para capturar imágenes en la Raspberry Pi)
+
+Memoria microSD de 16 GB clase 10 o U1
+
 
 
 
