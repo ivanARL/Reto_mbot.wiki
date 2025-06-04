@@ -1,5 +1,10 @@
 ## Introducción
-Para nuestro reto, desarrollamos un sistema de seguidor de línea utilizando visión por computadora como base para el control autónomo de un vehículo robótico, el sistema está compuesto por un mBot Mega, cuyo microcontrolador se encuentra programado con FreeRTOS para manejar las tareas en paralelo de forma eficiente y la inteligencia del sistema recae en una Raspberry Pi, encargada de capturar y procesar en tiempo real las imágenes obtenidas mediante una cámara web, a partir del análisis visual del entorno, la Raspberry genera comandos de control de dirección y movimiento, los cuales son enviados al mBot Mega a través de una conexión Bluetooth por lo que el microcontrolador del auto interpreta estas señales y ejecuta las acciones correspondientes, permitiendo al vehículo seguir una trayectoria determinada de forma autónoma.
+Para nuestro reto, se desarrolló un sistema autónomo de seguidor de línea utilizando visión por computadora como principal mecanismo de percepción del entorno, el sistema está conformado por un vehículo robótico mBot Mega, que ejecuta acciones de movimiento basadas en las decisiones generadas por una Raspberry Pi, la cual actúa como unidad central de procesamiento.
+
+La Raspberry Pi captura imágenes del entorno mediante una cámara USB conectada al sistema, estas imágenes son procesadas para detectar los bordes de la trayectoria utilizando el algoritmo de Canny, y posteriormente se identifican las líneas del camino con la Transformada de Hough, a partir de las líneas encontradas, se calculan los ángulos de orientación, corrigiendo aquellos negativos, y se obtiene el promedio de ángulos para estimar la dirección general de la trayectoria. Finalmente, se determina el ángulo de conducción, donde un valor promedio de 90° representa una trayectoria recta, valores menores implican un giro a la derecha y mayores, un giro a la izquierda.
+
+Este enfoque permite que el vehículo siga una línea de forma autónoma, tomando decisiones de conducción en tiempo real, con el apoyo de una powerbank que alimenta la Raspberry Pi, asegurando la movilidad del sistema sin depender de fuentes fijas de energía, para facilitar la programación y monitoreo remoto, se utilizó VNC Viewer, accediendo a la Raspberry mediante su dirección IP desde una computadora externa.
+
 
 ## Herramientas utilizadas:
 
