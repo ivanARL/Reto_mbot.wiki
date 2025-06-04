@@ -3,13 +3,37 @@ Para nuestro reto, desarrollamos un sistema de seguidor de línea utilizando vis
 
 ## Herramientas utilizadas:
 
-* Raspberry Pi
+**mBot Mega con MegaPi x1**
 
-Pantalla OLED de 126x64 píxeles
+* Plataforma robótica que ejecuta las instrucciones de movimiento.
 
-Webcam USB (para capturar imágenes en la Raspberry Pi)
+* Conexión física directa a la Raspberry Pi.
 
-Memoria microSD de 16 GB clase 10 o U1
+**Arduino Uno (integrado en el sistema)**
+
+* Se utiliza para programar los motores y el giro, aunque no se usó código Arduino, solo como interfaz.
+
+**Raspberry Pi**
+
+* Procesa en tiempo real las imágenes capturadas.
+
+* Ejecuta el código Python para visión por computadora y control de movimiento.
+
+* Alimentada por powerbank para autonomía.
+
+**Webcam USB**
+
+* Captura imágenes del entorno en tiempo real.
+
+* Conectada directamente a la Raspberry Pi.
+
+**Powerbank**
+
+* Fuente de energía portátil para alimentar la Raspberry Pi.
+
+* Garantiza movilidad del sistema.
+
+
 
 
 
