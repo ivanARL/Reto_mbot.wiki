@@ -147,7 +147,7 @@ Para lograr autonomía de operación, la Raspberry Pi fue alimentada mediante un
 ## Análisis del código (Mbot_mega.ino):
 
 
-
+## Análisis del código (Mbot_mega.ino):
 
 
 ## Resultados:
