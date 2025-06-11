@@ -106,4 +106,43 @@ La Raspberry Pi estableció comunicación con el mBot Mega a través del protoco
 
 **Recepción y control de movimiento (mBot Mega)**
 
+En el mBot Mega, que funciona con un sistema de control basado en FreeRTOS, se programó una tarea dedicada a la recepción de datos vía UART. Esta tarea escucha el puerto serial, interpreta los datos recibidos como un valor numérico correspondiente al ángulo de conducción, y en función de este valor, emite instrucciones de movimiento hacia los motores del vehículo robótico, el sistema fue diseñado para que, en función del ángulo recibido, el robot ajuste la velocidad relativa de sus ruedas y logre tomar curvas suaves o mantener una trayectoria recta según corresponda, esta lógica de control permite un comportamiento reactivo en tiempo real, haciendo que el robot siga de forma autónoma la línea amarilla del entorno.
+
+**Alimentación y operación autónoma**
+
+Para lograr autonomía de operación, la Raspberry Pi fue alimentada mediante una powerbank, lo que eliminó la necesidad de una fuente de energía fija y permitió la movilidad del sistema, además, se utilizó la herramienta VNC Viewer para el acceso remoto al entorno gráfico de la Raspberry Pi, lo cual facilitó la programación, depuración y supervisión del sistema desde una computadora externa sin necesidad de un monitor físico.
+
+**Entradas:**
+
+* Imagen capturada en tiempo real desde la cámara USB.
+
+* Señal de línea amarilla procesada por OpenCV.
+
+* Cálculo de ángulo de trayectoria.
+
+**Salidas**
+
+* Ángulo de conducción enviado por UART desde la Raspberry Pi.
+
+* Movimiento físico del mBot Mega de acuerdo al ángulo recibido.
+
+**Condiciones de operación:**
+
+* Velocidad de transmisión UART: 9600 baudios.
+
+* Bits de parada: 1.
+
+* Tamaño de palabra: 8 bits.
+
+* Puerto de comunicación: /dev/ttyUSB0 (en Raspberry Pi).
+
+* Formato del mensaje: cadena de texto terminada en salto de línea (\n).
+
+* Nivel de voltaje: 3.3V en Raspberry Pi / 5V en Arduino; requiere adaptación lógica.
+
+* Frecuencia de actualización: Envío de ángulo cada 0.1 segundos (10 Hz aprox.).
+
+* Frecuencia de captura de imagen: limitada por el procesamiento y resolución de la cámara.
+
+## Análisis del código ():
 
