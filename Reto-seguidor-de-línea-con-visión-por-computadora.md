@@ -76,13 +76,34 @@ Este enfoque permite que el vehículo siga una línea de forma autónoma, tomand
 
 * Permite desarrollo y pruebas sin monitor físico.
 
-## Herramientas utilizadas:
+## Metodología:
 
+El desarrollo del sistema autónomo seguidor de línea basado en visión por computadora implicó la implementación de procesamiento de imagen y cálculo de decisiones angulares, asi como comunicación serial mediante el protocolo UART entre una Raspberry Pi y el mBot Mega, a continuación se describe detalladamente cada etapa del proceso seguido:
 
+**Configuración del sistema de captura y percepción (Raspberry Pi)**
 
+Se inició con la configuración de la Raspberry Pi como unidad central de procesamiento, la cual se encargó de capturar el entorno mediante una cámara USB conectada directamente al dispositivo. Esta cámara fue utilizada para obtener imágenes en tiempo real del área de operación del robot, el lenguaje de programación utilizado fue Python, aprovechando las capacidades de la biblioteca OpenCV para el procesamiento de imágenes, la imagen obtenida fue convertida al espacio de color HSV, ya que este modelo permite una mejor discriminación de colores bajo diferentes condiciones de iluminación. Posteriormente, se aplicó una máscara de color amarillo con el fin de aislar únicamente la línea guía que debía ser seguida por el robot.
 
+**Procesamiento de imagen y detección de trayectoria**
 
+Una vez obtenida la imagen filtrada con la línea amarilla destacada, se convirtió a escala de grises y se aplicó un desenfoque gaussiano para eliminar ruido y facilitar la detección de bordes, luego, se utilizó el algoritmo de detección de bordes de Canny para resaltar los contornos relevantes, para enfocar el análisis únicamente en la parte útil del entorno, se definió una región de interés (ROI) sobre la imagen, esta ROI permitió descartar información irrelevante de otras zonas, enfocando el análisis exclusivamente en el frente del robot, a continuación, se aplicó la Transformada de Hough probabilística, una técnica matemática que permite detectar líneas rectas en imágenes con bordes. Esta transformada devolvió un conjunto de segmentos de línea detectados dentro de la ROI, cada línea fue analizada para calcular su ángulo de inclinación con respecto al eje horizontal.
 
+**Cálculo del ángulo de conducción**
 
+Con los ángulos individuales de cada línea detectada, se aplicó un algoritmo de filtrado que eliminó valores atípicos y se realizó una corrección de ángulos negativos para asegurar coherencia en la interpretación de la dirección, posteriormente, se calculó el promedio de los ángulos válidos, lo cual proporcionó una estimación de la dirección general de la trayectoria. Este valor fue interpretado bajo la siguiente lógica:
+
+* Un ángulo promedio de 90° indica una trayectoria recta.
+
+* Valores menores a 90° indican una desviación hacia la derecha.
+
+* Valores mayores a 90° corresponden a una curva hacia la izquierda.
+
+El ángulo de conducción así determinado fue formateado como una cadena de texto y preparado para su transmisión al sistema de control del mBot Mega.
+
+**Comunicación serial UART con el mBot Mega**
+
+La Raspberry Pi estableció comunicación con el mBot Mega a través del protocolo UART, utilizando el puerto /dev/ttyUSB0. Se configuró una tasa de transmisión de 9600 baudios, con una palabra de datos de 8 bits, sin paridad, y un bit de parada. La transmisión se realizó utilizando la biblioteca serial de Python, el ángulo calculado fue enviado por UART en formato de texto, seguido de un salto de línea como carácter de finalización para que el receptor pudiera delimitar correctamente cada mensaje, se consideró también la seguridad eléctrica de la conexión, ya que la Raspberry Pi opera a 3.3V lógicos y el mBot Mega (basado en Arduino) a 5V. Por ello, se recomienda el uso de un adaptador de nivel lógico o divisor de voltaje para evitar daños al puerto de la Raspberry Pi.
+
+**Recepción y control de movimiento (mBot Mega)**
 
 
