@@ -76,6 +76,7 @@ Este enfoque permite que el vehículo siga una línea de forma autónoma, tomand
 
 * Permite desarrollo y pruebas sin monitor físico.
 
+## Integración de hardware: Raspberry Pi, cámara USB y powerbank sobre plataforma mBot Mega
 
 ![image](https://github.com/user-attachments/assets/dc18628a-a2b3-4f28-8ba3-6e0844c9fef4)
 ![image](https://github.com/user-attachments/assets/e82a7ddc-94ca-41a1-9773-895d845278a5)
