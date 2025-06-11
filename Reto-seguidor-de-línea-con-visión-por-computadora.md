@@ -76,8 +76,7 @@ Este enfoque permite que el vehículo siga una línea de forma autónoma, tomand
 
 * Permite desarrollo y pruebas sin monitor físico.
 
-
-
+## Herramientas utilizadas:
 
 
 
