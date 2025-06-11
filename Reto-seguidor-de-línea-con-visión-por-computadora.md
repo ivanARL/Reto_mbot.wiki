@@ -76,6 +76,13 @@ Este enfoque permite que el vehículo siga una línea de forma autónoma, tomand
 
 * Permite desarrollo y pruebas sin monitor físico.
 
+
+![image](https://github.com/user-attachments/assets/dc18628a-a2b3-4f28-8ba3-6e0844c9fef4)
+![image](https://github.com/user-attachments/assets/e82a7ddc-94ca-41a1-9773-895d845278a5)
+![image](https://github.com/user-attachments/assets/0544edbe-5393-4918-bb85-12829c475b81)
+![image](https://github.com/user-attachments/assets/c52b10a7-083e-496a-90c3-176c7afe8c6d)
+
+
 ## Metodología:
 
 El desarrollo del sistema autónomo seguidor de línea basado en visión por computadora implicó la implementación de procesamiento de imagen y cálculo de decisiones angulares, asi como comunicación serial mediante el protocolo UART entre una Raspberry Pi y el mBot Mega, a continuación se describe detalladamente cada etapa del proceso seguido:
@@ -144,5 +151,6 @@ Para lograr autonomía de operación, la Raspberry Pi fue alimentada mediante un
 
 * Frecuencia de captura de imagen: limitada por el procesamiento y resolución de la cámara.
 
-## Análisis del código ():
+## Análisis del código (Mbot_mega.ino):
+
 
