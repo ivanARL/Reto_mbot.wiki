@@ -76,14 +76,6 @@ Este enfoque permite que el vehículo siga una línea de forma autónoma, tomand
 
 * Permite desarrollo y pruebas sin monitor físico.
 
-## Integración de hardware: Raspberry Pi, cámara USB y powerbank sobre plataforma mBot Mega
-
-![image](https://github.com/user-attachments/assets/dc18628a-a2b3-4f28-8ba3-6e0844c9fef4)
-![image](https://github.com/user-attachments/assets/e82a7ddc-94ca-41a1-9773-895d845278a5)
-![image](https://github.com/user-attachments/assets/0544edbe-5393-4918-bb85-12829c475b81)
-![image](https://github.com/user-attachments/assets/c52b10a7-083e-496a-90c3-176c7afe8c6d)
-
-
 ## Metodología:
 
 El desarrollo del sistema autónomo seguidor de línea basado en visión por computadora implicó la implementación de procesamiento de imagen y cálculo de decisiones angulares, asi como comunicación serial mediante el protocolo UART entre una Raspberry Pi y el mBot Mega, a continuación se describe detalladamente cada etapa del proceso seguido:
@@ -153,5 +145,29 @@ Para lograr autonomía de operación, la Raspberry Pi fue alimentada mediante un
 * Frecuencia de captura de imagen: limitada por el procesamiento y resolución de la cámara.
 
 ## Análisis del código (Mbot_mega.ino):
+
+
+
+
+
+## Resultados:
+
+**Resultado esperado:**
+
+Se esperaba que el sistema fuese capaz de seguir de forma autónoma una línea amarilla trazada en el entorno, utilizando procesamiento de imagen desde una cámara USB y análisis computacional en tiempo real en una Raspberry Pi, mediante el uso de OpenCV, se debía detectar la línea guía, identificar su orientación mediante algoritmos como Canny y la Transformada de Hough, y calcular un ángulo de conducción promedio, este ángulo debía enviarse a través de comunicación UART al mBot Mega, que, al recibirlo, ajustaría su trayectoria en función del valor recibido y se anticipaba un comportamiento suave y estable, con capacidad de tomar curvas y mantenerse sobre la línea sin desviarse, todo ello en operación completamente autónoma gracias al uso de una powerbank, también se esperaba que la estructura física del robot, con todos los dispositivos montados (Raspberry Pi, cámara, alimentación y cableado), fuese robusta, compacta y funcional.
+
+**Resultado obtenido:**
+
+El sistema funcionó de manera satisfactoria, cumpliendo con los objetivos esperados tanto en software como en hardware. La Raspberry Pi, equipada con una cámara USB, logró capturar imágenes en tiempo real y aplicar correctamente los filtros y transformaciones necesarias para detectar la línea amarilla, el procesamiento de imágenes mediante OpenCV permitió calcular con precisión el ángulo de orientación de la trayectoria, con una frecuencia de actualización cercana a los 10 Hz, suficiente para una respuesta fluida del robot, los ángulos calculados se enviaron correctamente al mBot Mega a través del protocolo UART, con un formato de cadena de texto terminada en salto de línea y en el mBot, un sistema basado en FreeRTOS se encargó de recibir los datos, interpretarlos y ejecutar los movimientos apropiados mediante el control diferencial de motores. La lógica de control permitió mantener la trayectoria sobre la línea, ajustando en tiempo real la dirección del vehículo.
+
+Desde el punto de vista físico, el montaje del sistema fue exitoso, todos los componentes quedaron firmemente integrados sobre la estructura del mBot Mega. La Raspberry Pi fue colocada en la parte superior, con acceso a sus puertos y su cámara orientada al frente del robot, la alimentación mediante una powerbank permitió operar sin conexión a corriente fija, y se utilizó VNC Viewer para el control remoto durante pruebas y ajustes, durante las pruebas, el vehículo fue capaz de seguir la línea amarilla con éxito, realizar giros suaves en curvas y mantener una trayectoria recta cuando correspondía. No se observaron pérdidas de comunicación ni errores en la transmisión de datos, el comportamiento del sistema fue robusto y consistente bajo condiciones normales de iluminación.
+
+**Integración de hardware: Raspberry Pi, cámara USB y powerbank sobre plataforma mBot Mega**
+
+![image](https://github.com/user-attachments/assets/dc18628a-a2b3-4f28-8ba3-6e0844c9fef4)
+![image](https://github.com/user-attachments/assets/e82a7ddc-94ca-41a1-9773-895d845278a5)
+![image](https://github.com/user-attachments/assets/0544edbe-5393-4918-bb85-12829c475b81)
+![image](https://github.com/user-attachments/assets/c52b10a7-083e-496a-90c3-176c7afe8c6d)
+
 
 
