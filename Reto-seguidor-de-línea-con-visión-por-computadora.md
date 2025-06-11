@@ -1,4 +1,4 @@
-## Introducción
+## Introducción:
 Para nuestro reto, se desarrolló un sistema autónomo de seguidor de línea utilizando visión por computadora como principal mecanismo de percepción del entorno, el sistema está conformado por un vehículo robótico mBot Mega, que ejecuta acciones de movimiento basadas en las decisiones generadas por una Raspberry Pi, la cual actúa como unidad central de procesamiento.
 
 La Raspberry Pi captura imágenes del entorno mediante una cámara USB conectada al sistema, estas imágenes son procesadas para detectar los bordes de la trayectoria utilizando el algoritmo de Canny, y posteriormente se identifican las líneas del camino con la Transformada de Hough, a partir de las líneas encontradas, se calculan los ángulos de orientación, corrigiendo aquellos negativos, y se obtiene el promedio de ángulos para estimar la dirección general de la trayectoria. Finalmente, se determina el ángulo de conducción, donde un valor promedio de 90° representa una trayectoria recta, valores menores implican un giro a la derecha y mayores, un giro a la izquierda.
