@@ -146,6 +146,115 @@ Para lograr autonomía de operación, la Raspberry Pi fue alimentada mediante un
 
 ## Análisis del código (Mbot_mega.ino):
 
+```cpp
+
+#include <Arduino_FreeRTOS.h>
+#include <avr/io.h>
+#include <avr/interrupt.h>
+#include <semphr.h>
+#include <MeMegaPi.h>
+```
+*  Arduino_FreeRTOS.h: permite usar multitarea con FreeRTOS.
+
+*  avr/io.h y avr/interrupt.h: acceso a registros e interrupciones del microcontrolador.
+
+*  semphr.h: permite usar semáforos entre interrupciones y tareas.
+
+*  MeMegaPi.h: controla los motores del MBot.
+
+***
+
+```cpp
+MeMegaPiDCMotor motor_1(1);
+MeMegaPiDCMotor motor_9(9);
+MeMegaPiDCMotor motor_2(2);
+MeMegaPiDCMotor motor_10(10);
+```
+Cada uno corresponde a un motor conectado en un puerto específico del MegaPi.
+
+***
+
+```cpp
+
+volatile int anguloRecibido = 90;
+volatile bool interrupcionActiva = false;
+SemaphoreHandle_t xPinASem;
+TaskHandle_t xHandleMovimiento = NULL;
+
+```
+AnguloRecibido: almacena el ángulo que llega por UART, interrupcionActiva: se activa si el sensor detecta obstáculo y xPinASem: semáforo para avisar desde la interrupción.
+
+***
+
+```cpp
+
+void uart_init() {
+  uint16_t ubrr = 103; // Para 9600 baudios a 16 MHz
+  UBRR0H = (ubrr >> 8);
+  UBRR0L = ubrr;
+  UCSR0B = (1 << RXEN0) | (1 << TXEN0);  // Habilitar RX y TX
+  UCSR0C = (1 << UCSZ01) | (1 << UCSZ00); // 8 bits por dato
+}
+Configura el puerto serial para 9600 baudios (9600 bits/segundo).
+
+void uart_putchar(char c) {
+  while (!(UCSR0A & (1 << UDRE0))); // Espera hasta que el buffer esté vacío
+  UDR0 = c;
+}
+
+```
+ Envía un carácter al puerto serie y espera hasta que el transmisor esté listo.
+
+***
+
+```cpp
+
+void uart_print(const char* str) {
+  while (*str) uart_putchar(*str++); // Envía carácter por carácter
+}
+
+```
+
+Envía un texto completo (cadena const char*) carácter por carácter.
+
+***
+
+```cpp
+
+char uart_getchar() {
+  while (!(UCSR0A & (1 << RXC0))); // Espera a que haya datos
+  return UDR0;
+}
+
+```
+
+Espera a recibir un carácter y lo devuelve.
+
+***
+
+```cpp
+
+bool uart_available() {
+  return (UCSR0A & (1 << RXC0)); // True si hay datos por leer
+}
+
+```
+
+Verifica si hay un byte disponible en el buffer de recepción UART y esta función es útil para evitar bloqueos al leer UART, permitiendo leer solo si hay datos.
+
+***
+
+bool uart_available() {
+  return (UCSR0A & (1 << RXC0)); // True si hay datos por leer
+}
+
+```
+
+Verifica si hay un byte disponible en el buffer de recepción UART y esta función es útil para evitar bloqueos al leer UART, permitiendo leer solo si hay datos.
+
+***
+
+
 
 ## Análisis del código (Rasberry.py):
 
@@ -176,6 +285,10 @@ except serial.SerialException:
     print("No se pudo abrir el puerto serial con Arduino.")
 ```
 Aquí se intenta establecer una conexión con el Arduino a través del puerto /dev/ttyUSB0 con una velocidad de 9600 baudios. El timeout=1 indica que esperará un segundo al leer datos antes de marcar error, después de abrir el puerto, se hace una pausa de 2 segundos para que Arduino termine de reiniciarse (comportamiento típico al conectarse por serial). Si no se puede abrir el puerto, se captura la excepción, se notifica al usuario y se pone arduino = None para evitar errores posteriores.
+
+
+***
+
 
 ```python
 
@@ -357,10 +470,6 @@ if arduino:
 Una vez que se sale del bucle principal (por error en cámara o si se quiere terminar manualmente), se liberan los recursos: se cierra la cámara con release() y se cierra el puerto serial del Arduino si estaba abierto, las líneas comentadas de cv2.imshow y cv2.destroyAllWindows() normalmente mostrarían la imagen procesada en una ventana, pero están deshabilitadas.
 
 ***
-
-## Análisis del código (Rasberry.py):
-
-
 
 ## Resultados:
 
