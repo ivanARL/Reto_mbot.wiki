@@ -777,6 +777,8 @@ Durante la implementación, se identificó inicialmente un fallo de comunicació
 
 En cuanto al comportamiento de movimiento, se identificó que los giros del robot eran demasiado lentos o débiles para responder a tiempo en curvas cerradas, especialmente debido al nuevo ángulo de la cámara, que detecta las curvas con anticipación, para resolverlo, se implementó una estrategia de retardo (delay de 1.5 segundos) que permite que el robot gire cuando ya está en la curva, además de aumentar la velocidad de giro en ángulos pronunciados y también se ajustó la lógica de corrección para mantener la trayectoria centrada entre dos líneas, y se calibraron los giros pequeños con más potencia para mejorar la precisión en la dirección.
 
+## VIdeo muestra:
+
 [Video muestra de recorrido de pista de mbot](https://drive.google.com/file/d/1a-ztOEXGLUjS-Iaat-_t_p4RijYB_sQN/view?usp=sharing)
 
 ## Conclusión:
