@@ -156,10 +156,207 @@ import time
 import serial
 ```
 
-serial permite establecer comunicación UART (serial) entre la Raspberry Pi y otro dispositivo (como el Arduino), ademas, time se usa para generar pausas temporales entre acciones, como mostrar mensajes.
+* cv2 corresponde a la biblioteca OpenCV, ampliamente utilizada en visión por computadora. En este código se emplea para capturar video en tiempo real desde la cámara, convertir imágenes al espacio de color HSV, aplicar máscaras de color para detectar el amarillo, detectar bordes con el filtro de Canny, encontrar líneas mediante la Transformada de Hough probabilística y superponer texto e información visual útil sobre la imagen procesada
+
+* numpy (importado como np) es una librería para operaciones matemáticas y manejo eficiente de matrices. En este programa se utiliza para definir rangos de colores como arreglos, calcular promedios de ángulos, convertir radianes a grados y trabajar con puntos y regiones de interés geométrico dentro de las imágenes.
+
+* time se usa para controlar intervalos de tiempo. En este código permite pausar brevemente después de abrir el puerto serial (dando tiempo al Arduino para reiniciar), y también sirve para limitar la frecuencia con la que se procesan imágenes y se envían ángulos, evitando saturar la comunicación.
+
+* serial permite establecer comunicación UART (serial) entre la Raspberry Pi y otro dispositivo (como el mBot Mega). Se utiliza para abrir el puerto de comunicación, enviar el ángulo procesado como valor numérico al robot y manejar posibles errores si no se detecta una conexión serial activa.
 
 ***
 
+```python
+try:
+    arduino = serial.Serial('/dev/ttyUSB0', 9600, timeout=1)
+    time.sleep(2)
+    print("Conexión con Arduino establecida.")
+except serial.SerialException:
+    arduino = None
+    print("No se pudo abrir el puerto serial con Arduino.")
+```
+Aquí se intenta establecer una conexión con el Arduino a través del puerto /dev/ttyUSB0 con una velocidad de 9600 baudios. El timeout=1 indica que esperará un segundo al leer datos antes de marcar error, después de abrir el puerto, se hace una pausa de 2 segundos para que Arduino termine de reiniciarse (comportamiento típico al conectarse por serial). Si no se puede abrir el puerto, se captura la excepción, se notifica al usuario y se pone arduino = None para evitar errores posteriores.
+
+```python
+
+cap = cv2.VideoCapture(0)
+```
+Se inicializa la cámara web predeterminada, identificada con el índice 0, esta cámara será la fuente de video en tiempo real que se usará para detectar la línea amarilla.
+
+***
+
+```python
+
+rho = 2
+theta = np.pi / 180
+threshold = 40
+min_line_len = 50
+max_line_gap = 10
+
+```
+Aquí se definen los parámetros para el algoritmo de detección de líneas de Hough. rho es la resolución de distancia en píxeles, theta es el ángulo en radianes, threshold indica el número mínimo de intersecciones necesarias para detectar una línea, min_line_len es la longitud mínima de una línea, y max_line_gap permite definir qué tan separados pueden estar los puntos que pertenecen a la misma línea.
+
+***
+
+```python
+
+ultimo_tiempo = time.time()
+intervalo_segundos = 0.1
+imagen_con_lineas = None
+
+```
+Se inicia un contador de tiempo para controlar cada cuánto se procesa un nuevo frame con la lógica de líneas (cada 0.1 segundos). imagen_con_lineas guardará el último frame procesado con líneas detectadas.
+
+***
+
+```python
+
+while True:
+    ret, frame = cap.read()
+    if not ret:
+        print("No se pudo leer el frame de la cámara.")
+        break
+
+```
+Este bucle principal del programa lee continuamente frames de la cámara, si no se puede capturar un frame (por ejemplo, si la cámara fue desconectada), se muestra un mensaje de error y se sale del bucle.
+
+***
+
+```python
+
+hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+    lower_yellow = np.array([20, 100, 100])
+    upper_yellow = np.array([35, 255, 255])
+    mask_yellow = cv2.inRange(hsv, lower_yellow, upper_yellow)
+
+```
+La imagen capturada se convierte del espacio de color BGR (azul, verde, rojo) a HSV (tono, saturación, valor), lo que facilita la detección de colores. Se definen los rangos para el color amarillo, y con inRange se crea una máscara binaria donde los píxeles dentro del rango son blancos (255) y los demás negros (0), esta máscara resalta las zonas amarillas del frame.
+
+***
+
+```python
+
+result = cv2.bitwise_and(frame, frame, mask=mask_yellow)
+
+
+```
+Se aplica la máscara binaria al frame original para conservar solo las partes amarillas, esto ayuda a enfocar el procesamiento visual únicamente en los objetos amarillos de la imagen.
+
+***
+
+```python
+
+ gray = cv2.cvtColor(result, cv2.COLOR_BGR2GRAY)
+ blur = cv2.GaussianBlur(gray, (3, 3), 0)
+ edges = cv2.Canny(blur, 50, 150)
+
+
+```
+El resultado se convierte a escala de grises para simplificar el análisis, luego se aplica un desenfoque gaussiano que reduce el ruido en la imagen, después, se utiliza el algoritmo de Canny para detectar bordes en la imagen, resaltando las formas que podrían ser líneas.
+***
+
+
+```python
+
+vertices = np.array([[[(10, 410), (10, 100), (630, 100), (630, 410)]]], dtype=np.int32)
+roi_mask = np.zeros_like(edges)
+cv2.fillPoly(roi_mask, vertices, 255)
+img_masked = cv2.bitwise_and(edges, roi_mask)
+
+
+```
+Se define una región poligonal en la imagen donde se buscarán líneas, eliminando las zonas irrelevantes, con fillPoly se pinta esta región sobre una imagen negra del mismo tamaño que los bordes detectados. Luego, se aplica la máscara para conservar sólo los bordes dentro de esa región.
+
+***
+
+```python
+
+tiempo_actual = time.time()
+    if tiempo_actual - ultimo_tiempo >= intervalo_segundos:
+        ultimo_tiempo = tiempo_actual
+        img_mask_color = cv2.cvtColor(img_masked, cv2.COLOR_GRAY2BGR)
+        lines = cv2.HoughLinesP(img_masked, rho, theta, threshold, np.array([]),
+                                minLineLength=min_line_len, maxLineGap=max_line_gap)
+        angulos = []
+
+
+```
+Cada 0.1 segundos se ejecuta la lógica de detección de líneas, se convierte la imagen binaria en una imagen a color para poder dibujar encima. Después se usa la transformada de Hough probabilística (HoughLinesP) para detectar líneas rectas dentro de la imagen enmascarada. Se inicializa una lista vacía que almacenará los ángulos de las líneas detectadas.
+
+***
+
+```python
+
+if lines is not None:
+            for line in lines:
+                for x1, y1, x2, y2 in line:
+                    cv2.line(img_mask_color, (x1, y1), (x2, y2), (0, 255, 0), 2)
+                    dx = x2 - x1
+                    dy = y2 - y1
+                    angle = 90.0 if dx == 0 else np.degrees(np.arctan2(dy, dx))
+                    if angle < 0:
+                        angle += 180
+                    angulos.append(angle)
+
+```
+Si se detectan líneas, se recorren todas ellas, cada línea se dibuja en verde sobre la imagen con cv2.line(). Luego se calcula el ángulo de cada línea con respecto al eje horizontal usando atan2. Si la línea es vertical (dx == 0), se fuerza a 90 grados. Se ajusta el ángulo para que siempre esté entre 0 y 180 grados y se guarda en la lista angulos.
+
+***
+
+```python
+
+promedio = np.mean(angulos)
+            angulo_envio = 90  # Valor por defecto
+            texto = ""
+
+            if promedio == 90:
+                texto = "Ángulo de conducción: 0° (recto)"
+            elif promedio < 90:
+                texto = f"Ángulo: {round(90 - promedio, 2)}° (izquierda)"
+                angulo_envio = round(promedio)
+            else:
+                texto = f"Ángulo: {round(promedio - 90, 2)}° (derecha)"
+                angulo_envio = round(promedio)
+
+            cv2.putText(img_mask_color, texto, (30, 30), cv2.FONT_HERSHEY_SIMPLEX,
+                        0.8, (255, 255, 255), 2, cv2.LINE_AA)
+
+            # Enviar al Arduino
+            if arduino:
+                try:
+                    arduino.write(f"{angulo_envio}\n".encode())
+                    print(f"Ángulo enviado al Arduino: {angulo_envio}")
+                except Exception as e:
+                    print(f"Error al enviar al Arduino: {e}")
+
+```
+Se calcula el promedio de los ángulos detectados, si es exactamente 90°, se considera que la línea está recta. Si es menor, indica que se desvía a la izquierda, y si es mayor, a la derecha, se genera un texto descriptivo que se muestra en pantalla, y también se define el valor que se enviará al Arduino, este valor es enviado por el puerto serial, convirtiéndolo a texto y codificándolo. Si hay un error al enviar, se captura la excepción y se muestra.
+***
+
+```python
+
+else:
+            cv2.putText(img_mask_color, "No se detectaron líneas", (30, 30), cv2.FONT_HERSHEY_SIMPLEX,
+                        0.8, (0, 0, 255), 2, cv2.LINE_AA)
+
+        imagen_con_lineas = img_mask_color.copy()
+
+```
+Si no se detectaron líneas, se muestra un mensaje rojo en la imagen. Luego, la imagen resultante se guarda para mostrarla después si es necesario.
+
+***
+
+```python
+
+cap.release()
+#cv2.destroyAllWindows()
+if arduino:
+    arduino.close()
+
+```
+Una vez que se sale del bucle principal (por error en cámara o si se quiere terminar manualmente), se liberan los recursos: se cierra la cámara con release() y se cierra el puerto serial del Arduino si estaba abierto, las líneas comentadas de cv2.imshow y cv2.destroyAllWindows() normalmente mostrarían la imagen procesada en una ventana, pero están deshabilitadas.
+
+***
 
 ## Análisis del código (Rasberry.py):
 
