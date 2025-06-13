@@ -233,7 +233,16 @@ Espera a recibir un carácter y lo devuelve.
 ***
 
 ```cpp
+bool uart_available() {
+  return (UCSR0A & (1 << RXC0)); // True si hay datos por leer
+}
 
+```
+
+Verifica si hay un byte disponible en el buffer de recepción UART y esta función es útil para evitar bloqueos al leer UART, permitiendo leer solo si hay datos.
+
+***
+```cpp
 bool uart_available() {
   return (UCSR0A & (1 << RXC0)); // True si hay datos por leer
 }
@@ -244,18 +253,290 @@ Verifica si hay un byte disponible en el buffer de recepción UART y esta funci�
 
 ***
 
-bool uart_available() {
-  return (UCSR0A & (1 << RXC0)); // True si hay datos por leer
+```cpp
+void motor_foward_left_run(int16_t speed)  { motor_10.run(speed);     } // Motor delantero izquierdo
+void motor_foward_right_run(int16_t speed) { motor_1.run(-speed);     } // Motor delantero derecho
+void motor_back_left_run(int16_t speed)    { motor_2.run(speed);      } // Motor trasero izquierdo
+void motor_back_right_run(int16_t speed)   { motor_9.run(-speed);     } // Motor trasero derecho
+
+```
+
+Estas funciones activan los motores en la dirección y velocidad deseada, algunos motores se invierten (-speed) porque están montados en sentido opuesto.
+
+***
+
+```cpp
+void move_control(int16_t vx, int16_t vy, int16_t vw) {
+  int16_t fl = vy + vx + vw;
+  int16_t fr = vy - vx - vw;
+  int16_t bl = vy - vx + vw;
+  int16_t br = vy + vx - vw;
+
+  motor_foward_left_run(fl);
+  motor_foward_right_run(fr);
+  motor_back_left_run(bl);
+  motor_back_right_run(br);
 }
 
 ```
 
-Verifica si hay un byte disponible en el buffer de recepción UART y esta función es útil para evitar bloqueos al leer UART, permitiendo leer solo si hay datos.
+Mueve el robot usando cinemática diferencial:
+
+* vx: movimiento lateral
+
+* vy: hacia adelante o atrás
+
+* vw: rotación
+***
+
+```cpp
+
+void tareaRecibirAngulo(void *pvParameters) {
+  static char input[10];
+  static uint8_t index = 0;
+
+```
+
+Recibe caracteres uno a uno desde la UART y guarda hasta tener un número terminado con \n (fin de línea).
+
+***
+
+```cpp
+
+void stop_motors() {
+  move_control(0, 0, 0); // Detiene el movimiento
+}
+
+```
+
+Detiene todos los motores enviando velocidad cero a cada uno, es una función de seguridad para frenar el robot.
+
+***
+
+```cpp
+ while (1) {
+      while (uart_available()) {
+        char c = uart_getchar();
+        if (c == '\n') {
+          input[index] = '\0';
+          int ang = atoi(input);
+
+```
+
+Guarda hasta tener un número terminado con \n (fin de línea).
+
+***
+
+```cpp
+void tareaRecibirAngulo(void *pvParameters) {
+  static char input[10];
+  static uint8_t index = 0;
+  while (1) {
+    while (uart_available()) {
+      char c = uart_getchar();
+      if (c == '\n') {
+        input[index] = '\0';
+        int ang = atoi(input);
+        if (ang < 0) ang = -ang;
+        if (ang >= 0 && ang <= 180) {
+          anguloRecibido = ang;
+          uart_print("Angulo recibido: ");
+        } else {
+          uart_print("Valor no valido: ");
+        }
+        uart_print(input);
+        uart_putchar('\n');
+        index = 0;
+      } else if (c != '\r' && index < sizeof(input) - 1) {
+        input[index++] = c;
+      }
+    }
+    vTaskDelay(10 / portTICK_PERIOD_MS);
+  }
+}
+
+
+```
+Esta tarea corre indefinidamente y se encarga de recibir caracteres por UART, acumula los caracteres en el arreglo input hasta encontrar un salto de línea (\n), que indica el fin del mensaje. Convierte el string en número (atoi), lo valida (0 a 180°) y lo guarda en anguloRecibido. Luego imprime el ángulo recibido por UART para verificación.
+
+
+***
+
+```cpp
+void tareaControlMovimiento(void *pvParameters) {
+  const int vel_recto_lento = 80;
+  const int vel_curva = 120;
+  const int vel_giro_fuerte = 300;
+  const int vel_giro_moderado = 200;
+
+  int contadorCurva = 0;
+  bool girando = false;
+
+
+```
+
+Aquí comienza la tarea que interpreta el ángulo y decide cómo mover el robot, define diferentes velocidades para avanzar recto (vel_recto_lento), para curvas suaves (vel_curva) y para giros rápidos o moderados.
+
+***
+
+```cpp
+  while (1) {
+    if (xSemaphoreTake(xPinASem, 0) == pdPASS || interrupcionActiva) {
+      stop_motors();
+      while ((PINK & (1 << PK0)) == 0) {
+        vTaskDelay(20 / portTICK_PERIOD_MS);
+      }
+      interrupcionActiva = false;
+      continue;
+    }
+
+
+```
+
+Primero, verifica si se ha activado el sensor (vía semáforo o bandera), si sí, detiene los motores y espera hasta que el obstáculo desaparezca (el pin A8 vuelve a estar en HIGH).
 
 ***
 
 
+```cpp
+    int ang = anguloRecibido;
+    static bool giroDerecha = true;
 
+```
+
+Carga el ángulo recibido en una variable local y prepara una bandera para alternar el sentido del giro en caso de datos inválidos.
+
+***
+
+```cpp
+    if (ang < 0 || ang > 180) {
+      int giro = giroDerecha ? vel_giro_moderado : -vel_giro_moderado;
+      move_control(0, -vel_curva, giro);
+      giroDerecha = !giroDerecha;
+      vTaskDelay(60 / portTICK_PERIOD_MS);
+      girando = false;
+      contadorCurva = 0;
+    }
+
+
+```
+
+Si el ángulo no es válido, el robot hace un giro alternado para corregir su trayectoria hasta recibir datos válidos.
+
+***
+
+```cpp
+    else if (ang >= 80 && ang <= 100) {
+      move_control(0, -vel_recto_lento, 0);
+      girando = false;
+      contadorCurva = 0;
+    }
+
+
+```
+
+Si el ángulo está en el rango recto (80–100°), el robot avanza hacia adelante sin girar.
+***
+
+
+```cpp
+    else if ((ang < 80 || ang > 100) && contadorCurva < 30 && !girando) {
+      move_control(0, -vel_recto_lento, 0);
+      contadorCurva++;
+    }
+
+
+```
+
+Si hay una desviación leve (fuera de 80–100°), espera a ver si persiste, avanzando sin girar hasta que el contador supere 30 ciclos.
+***
+
+```cpp
+    else if (contadorCurva >= 30 || girando) {
+      girando = true;
+      if (ang < 80) {
+        int giro = (ang < 50) ? vel_giro_fuerte : vel_giro_moderado;
+        move_control(0, -vel_curva, giro);
+      } else if (ang > 100) {
+        int giro = (ang > 130) ? -vel_giro_fuerte : -vel_giro_moderado;
+        move_control(0, -vel_curva, giro);
+      }
+      vTaskDelay(61 / portTICK_PERIOD_MS);
+      girando = false;
+      contadorCurva = 0;
+    }
+
+
+
+```
+
+Si la desviación persiste (más de 30 ciclos) o ya está girando, entonces aplica un giro dependiendo de qué tan lejos esté del ángulo recto, giros más fuertes para ángulos extremos y moderados para ángulos cercanos a 90°.
+***
+
+```cpp
+    vTaskDelay(46 / portTICK_PERIOD_MS);
+  }
+}
+
+
+```
+
+Espera un pequeño tiempo entre cada iteración de la tarea para evitar consumir demasiados recursos de la CPU.
+***
+
+```cpp
+void setup() {
+  uart_init();
+  uart_print("Esperando datos...\n");
+
+  DDRK &= ~(1 << PK0);
+  PORTK |= (1 << PK0);
+
+  PCICR |= (1 << PCIE2);
+  PCMSK2 |= (1 << PCINT16);
+  sei();
+
+  xPinASem = xSemaphoreCreateBinary();
+
+  xTaskCreate(tareaRecibirAngulo, "LeerSerial", 128, NULL, 1, NULL);
+  xTaskCreate(tareaControlMovimiento, "Control", 128, NULL, 1, NULL);
+
+  vTaskStartScheduler();
+}
+
+
+
+```
+
+En el setup, se inicializa la UART, se configura el pin A8 como entrada con resistencia pull-up, se habilita la interrupción correspondiente al pin A8 (PCINT16), se crea el semáforo binario y se lanzan las dos tareas principales. Finalmente, se inicia el planificador de FreeRTOS.
+***
+
+```cpp
+void loop() {
+  // No se usa con FreeRTOS
+}
+
+```
+
+La función loop() no se utiliza ya que FreeRTOS toma el control total del flujo del programa.
+
+***
+
+```cpp
+ISR(PCINT2_vect) {
+  BaseType_t xHigherPriorityTaskWoken = pdFALSE;
+  if ((PINK & (1 << PK0)) == 0) {
+    interrupcionActiva = true;
+    xSemaphoreGiveFromISR(xPinASem, &xHigherPriorityTaskWoken);
+    if (xHigherPriorityTaskWoken) taskYIELD();
+  }
+}
+
+
+```
+
+Esta rutina se ejecuta automáticamente cuando hay un cambio en el pin A8 (PCINT16), si el sensor indica LOW (obstáculo), activa la bandera y libera el semáforo para que la tarea principal pueda reaccionar deteniendo el robot.
+***
 ## Análisis del código (Rasberry.py):
 
 ```python
