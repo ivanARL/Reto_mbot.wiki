@@ -149,6 +149,21 @@ Para lograr autonomía de operación, la Raspberry Pi fue alimentada mediante un
 
 ## Análisis del código (Rasberry.py):
 
+```python
+import cv2
+import numpy as np
+import time
+import serial
+```
+
+serial permite establecer comunicación UART (serial) entre la Raspberry Pi y otro dispositivo (como el Arduino), ademas, time se usa para generar pausas temporales entre acciones, como mostrar mensajes.
+
+***
+
+
+## Análisis del código (Rasberry.py):
+
+
 
 ## Resultados:
 
